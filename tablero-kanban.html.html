@@ -1,0 +1,406 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Tablero Kanban Atención al Cliente</title>
+<meta name="claude:search" content="Tablero Kanban interactivo con arrastrar y soltar, límites de trabajo en curso, filtros por release y épica, y métricas de flujo. Contiene el Product Backlog de una plataforma digital de atención al cliente: 13 historias de usuario y un habilitador de capacitación, organizadas en tres releases. Parecido a Trello o a un tablero de Miro.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Layout: encabezado + barra de filtros + franja de métricas + tablero de 5 columnas con scroll horizontal interno */
+:root{
+  --bg:#F2F5FA; --surface:#FFFFFF; --surface2:#E8EDF5; --ink:#14213D; --muted:#4F5D76; --line:#D3DBE8;
+  --accent:#1F4E9C; --accent-ink:#FFFFFF; --ok:#1E7B4F; --warn:#9A6400; --bad:#B3261E; --focus:#1F4E9C;
+  --r1:#1E7B4F; --r1bg:#DDF0E5; --r2:#8A5A00; --r2bg:#FBEBC8; --r3:#6240AB; --r3bg:#E9E3F6;
+  --oh:#2F6FD0; --oc:#1E8A6A; --oe:#7A4FC4; --shadow:0 1px 2px rgba(20,33,61,.08),0 2px 8px rgba(20,33,61,.06);
+  --f-display:'Space Grotesk','Segoe UI',system-ui,sans-serif; --f-body:'Inter','Segoe UI',system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0F1522; --surface:#18202F; --surface2:#222C3F; --ink:#E7ECF6; --muted:#A5B1C8; --line:#2E3A52;
+  --accent:#7FA8F2; --accent-ink:#0F1522; --ok:#5CC796; --warn:#EDB653; --bad:#FF8A80; --focus:#7FA8F2;
+  --r1:#6FD3A1; --r1bg:#17382B; --r2:#F0BF63; --r2bg:#3D2F10; --r3:#B9A1F0; --r3bg:#2B2347;
+  --oh:#6B9FF0; --oc:#4DC3A0; --oe:#AE8CF0; --shadow:0 1px 2px rgba(0,0,0,.4);color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0F1522; --surface:#18202F; --surface2:#222C3F; --ink:#E7ECF6; --muted:#A5B1C8; --line:#2E3A52;
+  --accent:#7FA8F2; --accent-ink:#0F1522; --ok:#5CC796; --warn:#EDB653; --bad:#FF8A80; --focus:#7FA8F2;
+  --r1:#6FD3A1; --r1bg:#17382B; --r2:#F0BF63; --r2bg:#3D2F10; --r3:#B9A1F0; --r3bg:#2B2347;
+  --oh:#6B9FF0; --oc:#4DC3A0; --oe:#AE8CF0; --shadow:0 1px 2px rgba(0,0,0,.4);color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:14px;line-height:1.45;
+  padding-block:20px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.wrap{max-width:1500px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+header.top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+.eyebrow{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600}
+h1{font-family:var(--f-display);font-size:clamp(22px,3.4vw,30px);line-height:1.15;margin:2px 0 4px;text-wrap:balance}
+.sub{color:var(--muted);max-width:70ch;margin:0}
+.team{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;background:var(--surface2);font-size:12px;font-weight:500}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+.toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--surface)}
+.seg button{border:0;background:transparent;padding:7px 12px;cursor:pointer;font-weight:500}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+.seg button+button{border-left:1px solid var(--line)}
+select,input[type=search],input[type=text],textarea{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:7px 10px}
+input[type=search]{min-width:160px}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:7px 12px;cursor:pointer;font-weight:500}
+.btn:hover{background:var(--surface2)}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn.danger{color:var(--bad)}
+.spacer{flex:1}
+.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.m{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-width:0}
+.m b{display:block;font-family:var(--f-display);font-size:22px;line-height:1.2;font-variant-numeric:tabular-nums}
+.m span{color:var(--muted);font-size:12px}
+.m.warn b{color:var(--warn)} .m.bad b{color:var(--bad)}
+.boardscroll{overflow-x:auto;padding-bottom:10px;scroll-snap-type:x proximity}
+.board{display:grid;grid-template-columns:repeat(5,minmax(262px,1fr));gap:12px;min-width:1340px}
+.col{background:var(--surface2);border-radius:12px;display:flex;flex-direction:column;min-height:420px;min-width:0;scroll-snap-align:start;border:2px solid transparent}
+.col.over{border-color:var(--accent)}
+.col.full{border-color:var(--warn)}
+.colhead{padding:12px 12px 8px;display:flex;flex-direction:column;gap:4px}
+.colhead .row{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.colhead h2{font-family:var(--f-display);font-size:15px;margin:0;text-wrap:balance}
+.count{white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:600;font-size:12px;padding:2px 9px;border-radius:999px;background:var(--surface);border:1px solid var(--line);display:inline-flex;align-items:center;gap:6px}
+.count.atlimit{color:var(--warn);border-color:var(--warn)}
+.count.overlimit{color:var(--bad);border-color:var(--bad)}
+.count button{border:0;background:transparent;cursor:pointer;padding:0 3px;font-weight:700;color:var(--muted)}
+.policy{color:var(--muted);font-size:12px;margin:0}
+.cards{display:flex;flex-direction:column;gap:8px;padding:4px 8px 12px;flex:1}
+.empty{color:var(--muted);font-size:12px;text-align:center;padding:18px 6px;border:1px dashed var(--line);border-radius:8px}
+.card{background:var(--surface);border-radius:10px;padding:10px 11px;box-shadow:var(--shadow);cursor:grab;display:flex;flex-direction:column;gap:6px;border:1px solid var(--line);position:relative}
+.card:active{cursor:grabbing}
+.card.dragging{opacity:.45}
+.card.blocked{border-color:var(--bad)}
+.card.hidden{display:none}
+.c-top{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.id{font-family:var(--f-display);font-weight:700;font-size:12px;color:var(--muted)}
+.pill{font-size:11px;font-weight:600;padding:1px 8px;border-radius:999px}
+.rel.r1{background:var(--r1bg);color:var(--r1)} .rel.r2{background:var(--r2bg);color:var(--r2)} .rel.r3{background:var(--r3bg);color:var(--r3)}
+.prio{background:transparent;border:1px solid var(--line);color:var(--muted)}
+.prio.alta{color:var(--bad);border-color:var(--bad)}
+.card h3{font-size:14px;margin:0;font-weight:600;line-height:1.3}
+.epic{font-size:12px;color:var(--muted)}
+.c-bottom{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.prog{flex:1;display:flex;align-items:center;gap:6px;font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+.bar{flex:1;height:5px;border-radius:3px;background:var(--surface2);overflow:hidden;min-width:30px}
+.bar i{display:block;height:100%;background:var(--ok)}
+.av{width:24px;height:24px;border-radius:50%;display:inline-grid;place-items:center;font-size:10px;font-weight:700;color:#fff;flex:none}
+.av.h{background:var(--oh)} .av.c{background:var(--oc)} .av.e{background:var(--oe)} .av.n{background:transparent;color:var(--muted);border:1px dashed var(--muted)}
+.mv{display:flex;gap:2px}
+.mv button{font-size:10px;color:var(--ink);border:1px solid var(--line);background:var(--surface);border-radius:6px;width:26px;height:24px;cursor:pointer;line-height:1}
+.mv button:disabled{opacity:.35;cursor:default}
+.flag{color:var(--bad);font-size:11px;font-weight:700}
+.dur{font-size:11px;color:var(--ok);font-weight:600}
+.overlay{position:fixed;inset:0;background:rgba(10,15,25,.55);display:flex;align-items:flex-start;justify-content:center;padding:max(16px,env(safe-area-inset-top,0px)) 16px 16px;overflow:auto;z-index:30}
+.overlay[hidden]{display:none}
+.modal{background:var(--surface);border-radius:14px;max-width:640px;width:100%;margin-top:4vh;padding:18px 20px 20px;display:flex;flex-direction:column;gap:12px;box-shadow:0 10px 40px rgba(0,0,0,.35)}
+.modal h2{font-family:var(--f-display);font-size:20px;margin:0;text-wrap:balance}
+.story{background:var(--surface2);border-radius:8px;padding:10px 12px;margin:0}
+.modal h4{margin:4px 0 2px;font-size:12px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}
+.checks{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+.checks label{display:flex;gap:8px;align-items:flex-start;cursor:pointer}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.field{display:flex;flex-direction:column;gap:3px;min-width:0}
+.field label{font-size:12px;color:var(--muted);font-weight:600}
+.field select,.field input,.field textarea{width:100%}
+.mfoot{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.log{font-size:12px;color:var(--muted);max-height:120px;overflow:auto;margin:0;padding-left:16px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:max(16px,env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;z-index:40;max-width:min(92vw,520px);box-shadow:0 6px 24px rgba(0,0,0,.3)}
+.toast[hidden]{display:none}
+textarea.data{min-height:200px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;width:100%}
+.note{color:var(--muted);font-size:12px;margin:0}
+@media (max-width:560px){.grid2{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div>
+      <div class="eyebrow">Agile IT Project Management · ESI School of Management</div>
+      <h1>Tablero Kanban: plataforma digital de atención al cliente</h1>
+      <p class="sub">Product Backlog del User Story Mapping de la semana 2, convertido en flujo de trabajo. Arrastra las tarjetas entre columnas; el tablero respeta los límites de trabajo en curso.</p>
+    </div>
+    <div class="team" aria-label="Integrantes y colores">
+      <span class="chip"><i class="dot" style="background:var(--oh)"></i>Héctor Iván Orellana</span>
+      <span class="chip"><i class="dot" style="background:var(--oc)"></i>César Canizales</span>
+      <span class="chip"><i class="dot" style="background:var(--oe)"></i>Trabajo compartido</span>
+    </div>
+  </header>
+
+  <div class="toolbar" role="group" aria-label="Filtros">
+    <div class="seg" id="relseg" role="group" aria-label="Filtrar por release">
+      <button type="button" data-rel="all" aria-pressed="true">Todas</button>
+      <button type="button" data-rel="r1" aria-pressed="false">Release 1 · MVP</button>
+      <button type="button" data-rel="r2" aria-pressed="false">Release 2</button>
+      <button type="button" data-rel="r3" aria-pressed="false">Release 3</button>
+    </div>
+    <select id="fepic" aria-label="Filtrar por actividad del mapa"></select>
+    <select id="fowner" aria-label="Filtrar por responsable">
+      <option value="all">Todos los responsables</option><option value="n">Sin asignar</option>
+      <option value="h">Héctor</option><option value="c">César</option><option value="e">Compartido</option>
+    </select>
+    <input type="search" id="fq" placeholder="Buscar tarjeta" aria-label="Buscar tarjeta">
+    <span class="spacer"></span>
+    <button class="btn primary" type="button" id="bnew">Nueva tarjeta</button>
+    <button class="btn" type="button" id="bdata">Datos</button>
+    <button class="btn danger" type="button" id="breset">Restablecer</button>
+  </div>
+
+  <section class="metrics" id="metrics" aria-label="Métricas del flujo"></section>
+
+  <div class="boardscroll"><div class="board" id="board"></div></div>
+  <p class="note">Políticas explícitas: una tarjeta solo se jala cuando hay capacidad en la columna destino. Los límites se pueden ajustar con los botones − y + del contador. El estado se guarda en este navegador.</p>
+</div>
+
+<div class="overlay" id="overlay" hidden><div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="mtitle"></div></div>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<script>
+(function(){
+'use strict';
+var KEY='kanban-atencion-cliente-v1';
+var EPICS={
+  acceso:'1. Acceso a la plataforma', consultas:'2. Gestión de consultas', seguimiento:'3. Seguimiento de casos',
+  informacion:'4. Consulta de información', supervision:'5. Supervisión e indicadores', notificaciones:'6. Notificaciones',
+  adopcion:'7. Adopción y capacitación'
+};
+var REL={r1:'R1 · MVP',r2:'R2',r3:'R3'};
+var OWN={h:{n:'Héctor',i:'HI'},c:{n:'César',i:'CC'},e:{n:'Compartido',i:'EQ'},n:{n:'Sin asignar',i:'+'}};
+var COLS=[
+  {id:'backlog',name:'Product Backlog',limit:0,policy:'Ordenado por prioridad y release. Cada historia sigue el formato «Como… quiero… para…».'},
+  {id:'ready',name:'Listo para desarrollar',limit:7,policy:'Cumple la Definition of Ready: criterios de aceptación claros y sin dependencias bloqueantes.'},
+  {id:'doing',name:'En desarrollo',limit:3,policy:'Se jala solo con capacidad libre. Se termina lo que se empezó antes de iniciar algo nuevo.'},
+  {id:'review',name:'Revisión y pruebas',limit:2,policy:'Se prueba contra los criterios de aceptación y otra persona revisa el resultado.'},
+  {id:'done',name:'Hecho',limit:0,policy:'Definition of Done: criterios cumplidos, probado y aceptado por el equipo.'}
+];
+function T(a){return a.map(function(x){return {t:x,done:false}})}
+function card(id,title,story,epic,prio,rel,tasks,crit,col){
+  return {id:id,title:title,story:story,epic:epic,prio:prio,rel:rel,tasks:T(tasks),criteria:T(crit),col:col,owner:'n',blocked:false,log:[],startedAt:null,doneAt:null};
+}
+function seed(){
+  var s=[
+   card('US01','Inicio de sesión','Como colaborador, quiero iniciar sesión para acceder a las herramientas de atención.','acceso','Alta','r1',['Iniciar sesión'],['Un colaborador con credenciales válidas llega a su panel','Un acceso fallido muestra un mensaje claro sin revelar qué dato falló','La sesión se cierra por inactividad'],'ready'),
+   card('US02','Permisos según rol','Como administrador, quiero asignar permisos según el rol para proteger la información.','acceso','Alta','r1',['Gestionar permisos y roles'],['Cada rol ve solo las funciones que le corresponden','Un cambio de rol se aplica en el siguiente inicio de sesión'],'ready'),
+   card('US03','Registro de solicitudes','Como agente, quiero registrar una solicitud para mantener un historial de atención.','consultas','Alta','r1',['Registrar solicitudes','Conservar historial'],['La solicitud queda guardada con fecha, agente y cliente','El historial del cliente muestra todas sus solicitudes'],'ready'),
+   card('US04','Clasificación de solicitudes','Como agente, quiero clasificar las solicitudes para facilitar su organización.','consultas','Alta','r1',['Clasificar consultas'],['Toda solicitud tiene una categoría','Se puede filtrar la lista por categoría'],'ready'),
+   card('US05','Estado del caso para el agente','Como agente, quiero consultar el estado de un caso para conocer su avance.','seguimiento','Alta','r1',['Consultar estado','Actualizar el avance'],['El agente ve el estado actual y su última actualización','Cada cambio de estado queda registrado'],'ready'),
+   card('US06','Asignación de responsables','Como supervisor, quiero asignar responsables para garantizar el seguimiento.','seguimiento','Alta','r1',['Asignar responsables'],['Un caso tiene un responsable visible','El responsable puede cambiarse y el cambio queda registrado'],'ready'),
+   card('US08','Procedimientos y preguntas frecuentes','Como agente, quiero buscar procedimientos y preguntas frecuentes para responder consultas rápidamente.','informacion','Alta','r1',['Buscar procedimientos','Consultar preguntas frecuentes'],['La búsqueda devuelve resultados por palabra clave','Cada resultado indica cuándo se actualizó'],'ready'),
+   card('US07','Estado de la solicitud para el cliente','Como cliente, quiero consultar el estado de mi solicitud para conocer su progreso.','seguimiento','Media','r2',['Consultar estado'],['El cliente ve solo sus propias solicitudes','El estado mostrado coincide con el que ve el agente'],'backlog'),
+   card('US09','Actualización de la base de conocimientos','Como administrador, quiero actualizar la base de conocimientos para mantener la información vigente.','informacion','Media','r2',['Mantener contenido actualizado'],['Un administrador puede crear, editar y retirar contenido','Los cambios quedan con fecha y autor'],'backlog'),
+   card('US10','Dashboard de casos','Como supervisor, quiero visualizar los casos pendientes y resueltos para monitorear el trabajo.','supervision','Media','r2',['Visualizar casos pendientes y resueltos'],['Se muestran pendientes y resueltos por periodo','El supervisor puede filtrar por agente'],'backlog'),
+   card('US11','Indicadores de tiempos de respuesta','Como líder, quiero consultar tiempos de respuesta para identificar oportunidades de mejora.','supervision','Media','r2',['Revisar tiempos de respuesta'],['Se muestra el tiempo promedio de primera respuesta','Se muestra el tiempo promedio de resolución'],'backlog'),
+   card('US12','Alertas de casos pendientes','Como agente, quiero recibir alertas de casos pendientes para evitar retrasos.','notificaciones','Media','r2',['Recibir alertas'],['El agente recibe una alerta de sus casos sin atender','Una alerta desaparece cuando el caso se atiende'],'backlog'),
+   card('US13','Actualizaciones al cliente','Como cliente, quiero recibir actualizaciones sobre mi solicitud para mantenerme informado.','notificaciones','Baja','r3',['Comunicar actualizaciones de solicitudes'],['El cliente recibe un aviso cuando cambia el estado de su solicitud','El aviso no incluye datos sensibles'],'backlog'),
+   card('AD01','Manual de usuario y capacitación','Como colaborador, quiero contar con un manual y una capacitación para adoptar la plataforma con confianza.','adopcion','Baja','r3',['Elaborar el manual de usuario','Preparar las sesiones de capacitación'],['El manual cubre los flujos del MVP','Los colaboradores completan la capacitación antes del despliegue'],'backlog')
+  ];
+  var now=Date.now();
+  s.forEach(function(c){c.log.push({t:now,m:'Tarjeta creada en '+colName(c.col)})});
+  return s;
+}
+var state=null;
+function load(){
+  try{var raw=localStorage.getItem(KEY); if(raw){var p=JSON.parse(raw); if(p&&p.cards&&p.limits) return p;}}catch(e){}
+  return {cards:seed(),limits:defaultLimits()};
+}
+function defaultLimits(){var o={};COLS.forEach(function(c){o[c.id]=c.limit});return o}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}}
+function colName(id){for(var i=0;i<COLS.length;i++)if(COLS[i].id===id)return COLS[i].name;return id}
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function byId(id){for(var i=0;i<state.cards.length;i++)if(state.cards[i].id===id)return state.cards[i];return null}
+function inCol(id){return state.cards.filter(function(c){return c.col===id})}
+
+var f={rel:'all',epic:'all',owner:'all',q:''};
+var $board=document.getElementById('board'),$metrics=document.getElementById('metrics'),$overlay=document.getElementById('overlay'),$modal=document.getElementById('modal'),$toast=document.getElementById('toast');
+var toastTimer=null;
+function toast(m){$toast.textContent=m;$toast.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(function(){$toast.hidden=true},3200)}
+
+function matches(c){
+  if(f.rel!=='all'&&c.rel!==f.rel)return false;
+  if(f.epic!=='all'&&c.epic!==f.epic)return false;
+  if(f.owner!=='all'&&c.owner!==f.owner)return false;
+  if(f.q){var q=f.q.toLowerCase(); if((c.id+' '+c.title+' '+c.story).toLowerCase().indexOf(q)<0)return false}
+  return true;
+}
+function fmtDur(ms){
+  var m=Math.round(ms/60000); if(m<1)return '<1 min'; if(m<60)return m+' min';
+  var h=ms/3600000; if(h<48)return (Math.round(h*10)/10)+' h';
+  return (Math.round(ms/86400000*10)/10)+' d';
+}
+function render(){
+  var html='';
+  COLS.forEach(function(col,ci){
+    var cards=inCol(col.id), lim=state.limits[col.id]||0;
+    var cls='count'+(lim&&cards.length===lim?' atlimit':'')+(lim&&cards.length>lim?' overlimit':'');
+    var counter=lim?'<span class="'+cls+'" title="Límite de trabajo en curso"><button type="button" data-lim="-1" data-col="'+col.id+'" aria-label="Bajar límite de '+esc(col.name)+'">−</button>'+cards.length+' / '+lim+'<button type="button" data-lim="1" data-col="'+col.id+'" aria-label="Subir límite de '+esc(col.name)+'">+</button></span>'
+      :'<span class="count">'+cards.length+'</span>';
+    var shown=cards.filter(matches);
+    html+='<section class="col'+(lim&&cards.length>=lim?' full':'')+'" data-col="'+col.id+'" aria-label="'+esc(col.name)+'"><div class="colhead"><div class="row"><h2>'+esc(col.name)+'</h2>'+counter+'</div><p class="policy">'+esc(col.policy)+'</p></div><div class="cards" data-col="'+col.id+'">';
+    if(!shown.length) html+='<div class="empty">'+(cards.length?'Ninguna tarjeta coincide con el filtro':'Sin tarjetas')+'</div>';
+    cards.forEach(function(c){html+=cardHtml(c,ci,matches(c))});
+    html+='</div></section>';
+  });
+  $board.innerHTML=html;
+  renderMetrics();
+}
+function cardHtml(c,ci,vis){
+  var done=c.tasks.filter(function(t){return t.done}).length+c.criteria.filter(function(t){return t.done}).length;
+  var tot=c.tasks.length+c.criteria.length, pct=tot?Math.round(done/tot*100):0;
+  var o=OWN[c.owner];
+  var dur=(c.col==='done'&&c.startedAt&&c.doneAt)?'<span class="dur">Ciclo '+fmtDur(c.doneAt-c.startedAt)+'</span>':'';
+  return '<article class="card'+(c.blocked?' blocked':'')+(vis?'':' hidden')+'" draggable="true" tabindex="0" data-id="'+c.id+'" aria-label="'+esc(c.id+' '+c.title)+'">'
+   +'<div class="c-top"><span class="id">'+esc(c.id)+'</span><span class="pill rel '+c.rel+'">'+REL[c.rel]+'</span><span class="pill prio '+(c.prio==='Alta'?'alta':'')+'">'+esc(c.prio)+'</span>'+(c.blocked?'<span class="flag">Bloqueada</span>':'')+'</div>'
+   +'<h3>'+esc(c.title)+'</h3><div class="epic">'+esc(EPICS[c.epic])+'</div>'
+   +'<div class="c-bottom"><div class="prog"><span class="bar"><i style="width:'+pct+'%"></i></span>'+done+'/'+tot+'</div>'+dur
+   +'<span class="av '+c.owner+'" title="'+esc(o.n)+'">'+o.i+'</span>'
+   +'<span class="mv"><button type="button" data-mv="-1" data-id="'+c.id+'" aria-label="Mover a la columna anterior"'+(ci===0?' disabled':'')+'>◀</button><button type="button" data-mv="1" data-id="'+c.id+'" aria-label="Mover a la columna siguiente"'+(ci===COLS.length-1?' disabled':'')+'>▶</button></span></div></article>';
+}
+function renderMetrics(){
+  var wip=inCol('doing').length+inCol('review').length, wipLim=(state.limits.doing||0)+(state.limits.review||0);
+  var done=inCol('done'), cyc=done.filter(function(c){return c.startedAt&&c.doneAt});
+  var avg=cyc.length?fmtDur(cyc.reduce(function(a,c){return a+(c.doneAt-c.startedAt)},0)/cyc.length):'—';
+  var blocked=state.cards.filter(function(c){return c.blocked}).length;
+  var r1=state.cards.filter(function(c){return c.rel==='r1'}), r1d=r1.filter(function(c){return c.col==='done'}).length;
+  var m=[
+    ['Tarjetas en el tablero',state.cards.length,''],
+    ['En curso (desarrollo + revisión)',wip+(wipLim?' / '+wipLim:''),wipLim&&wip>=wipLim?'warn':''],
+    ['Hechas',done.length+' de '+state.cards.length,''],
+    ['Avance del MVP (Release 1)',r1d+' de '+r1.length,''],
+    ['Tiempo de ciclo medio',avg,''],
+    ['Bloqueadas',blocked,blocked?'bad':'']
+  ];
+  $metrics.innerHTML=m.map(function(x){return '<div class="m '+x[2]+'"><b>'+x[1]+'</b><span>'+x[0]+'</span></div>'}).join('');
+}
+function moveCard(id,dest,beforeId,silent){
+  var c=byId(id); if(!c)return false;
+  var lim=state.limits[dest]||0;
+  if(c.col!==dest && lim && inCol(dest).length>=lim){toast('«'+colName(dest)+'» ya tiene '+lim+' tarjetas. Termina o mueve una antes de jalar otra.');return false}
+  var from=c.col;
+  state.cards.splice(state.cards.indexOf(c),1);
+  c.col=dest;
+  var idx=-1; if(beforeId){for(var i=0;i<state.cards.length;i++)if(state.cards[i].id===beforeId){idx=i;break}}
+  if(idx>=0)state.cards.splice(idx,0,c); else state.cards.push(c);
+  if(from!==dest){
+    var now=Date.now();
+    c.log.push({t:now,m:'Movida de «'+colName(from)+'» a «'+colName(dest)+'»'});
+    if(dest==='doing'&&!c.startedAt)c.startedAt=now;
+    if(dest==='done')c.doneAt=now; else c.doneAt=null;
+    if(dest==='backlog'||dest==='ready'){ if(from==='doing'||from==='review'){} }
+  }
+  save(); render(); return true;
+}
+/* Arrastrar y soltar */
+var dragId=null;
+$board.addEventListener('dragstart',function(e){
+  var el=e.target.closest&&e.target.closest('.card'); if(!el)return;
+  dragId=el.getAttribute('data-id'); setTimeout(function(){el.classList.add('dragging')},0);
+  try{e.dataTransfer.setData('text/plain',dragId);e.dataTransfer.effectAllowed='move'}catch(x){}
+});
+$board.addEventListener('dragend',function(){dragId=null;render()});
+$board.addEventListener('dragover',function(e){
+  var colEl=e.target.closest&&e.target.closest('.col'); if(!colEl||!dragId)return;
+  e.preventDefault(); [].forEach.call($board.querySelectorAll('.col.over'),function(x){x.classList.remove('over')}); colEl.classList.add('over');
+});
+$board.addEventListener('drop',function(e){
+  var colEl=e.target.closest&&e.target.closest('.col'); if(!colEl||!dragId)return;
+  e.preventDefault();
+  var target=e.target.closest('.card'); var before=target&&target.getAttribute('data-id')!==dragId?target.getAttribute('data-id'):null;
+  var id=dragId; dragId=null; moveCard(id,colEl.getAttribute('data-col'),before);
+});
+$board.addEventListener('click',function(e){
+  var mv=e.target.closest('[data-mv]');
+  if(mv){e.stopPropagation();var c=byId(mv.getAttribute('data-id')),ci=0;COLS.forEach(function(x,i){if(x.id===c.col)ci=i});var ni=ci+parseInt(mv.getAttribute('data-mv'),10);if(ni>=0&&ni<COLS.length)moveCard(c.id,COLS[ni].id);return}
+  var lm=e.target.closest('[data-lim]');
+  if(lm){var cid=lm.getAttribute('data-col');state.limits[cid]=Math.max(1,(state.limits[cid]||1)+parseInt(lm.getAttribute('data-lim'),10));save();render();return}
+  var cardEl=e.target.closest('.card'); if(cardEl)openCard(cardEl.getAttribute('data-id'));
+});
+$board.addEventListener('keydown',function(e){
+  var cardEl=e.target.closest&&e.target.closest('.card'); if(cardEl&&e.target===cardEl&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openCard(cardEl.getAttribute('data-id'))}
+});
+/* Detalle de tarjeta */
+function openOverlay(html){$modal.innerHTML=html;$overlay.hidden=false;var b=$modal.querySelector('[data-close]');if(b)b.focus()}
+function closeOverlay(){$overlay.hidden=true;$modal.innerHTML=''}
+$overlay.addEventListener('mousedown',function(e){if(e.target===$overlay)closeOverlay()});
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!$overlay.hidden)closeOverlay()});
+function checks(list,kind,id){return '<ul class="checks">'+list.map(function(x,i){return '<li><label><input type="checkbox" data-k="'+kind+'" data-i="'+i+'" data-id="'+id+'"'+(x.done?' checked':'')+'><span>'+esc(x.t)+'</span></label></li>'}).join('')+'</ul>'}
+function openCard(id){
+  var c=byId(id); if(!c)return;
+  var opts=Object.keys(OWN).map(function(k){return '<option value="'+k+'"'+(c.owner===k?' selected':'')+'>'+OWN[k].n+'</option>'}).join('');
+  var cols=COLS.map(function(k){return '<option value="'+k.id+'"'+(c.col===k.id?' selected':'')+'>'+esc(k.name)+'</option>'}).join('');
+  var log=c.log.slice().reverse().map(function(l){return '<li>'+new Date(l.t).toLocaleString('es-SV',{dateStyle:'short',timeStyle:'short'})+' · '+esc(l.m)+'</li>'}).join('');
+  openOverlay('<div class="c-top"><span class="id">'+esc(c.id)+'</span><span class="pill rel '+c.rel+'">'+REL[c.rel]+'</span><span class="pill prio '+(c.prio==='Alta'?'alta':'')+'">Prioridad '+esc(c.prio)+'</span><span class="epic">'+esc(EPICS[c.epic])+'</span></div>'
+   +'<h2 id="mtitle">'+esc(c.title)+'</h2><p class="story">'+esc(c.story)+'</p>'
+   +'<div><h4>Tareas del mapa</h4>'+checks(c.tasks,'t',c.id)+'</div>'
+   +'<div><h4>Criterios de aceptación (propuesta)</h4>'+checks(c.criteria,'c',c.id)+'</div>'
+   +'<div class="grid2"><div class="field"><label for="mo">Responsable</label><select id="mo">'+opts+'</select></div><div class="field"><label for="mc">Columna</label><select id="mc">'+cols+'</select></div></div>'
+   +'<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="mb"'+(c.blocked?' checked':'')+'> Marcar como bloqueada</label>'
+   +'<div><h4>Historial</h4><ul class="log">'+log+'</ul></div>'
+   +'<div class="mfoot"><button class="btn primary" type="button" data-close>Cerrar</button><button class="btn danger" type="button" id="mdel">Eliminar tarjeta</button></div>');
+  $modal.setAttribute('data-id',id);
+}
+$modal.addEventListener('click',function(e){
+  if(e.target.closest('[data-close]')){closeOverlay();render();return}
+  if(e.target.id==='mdel'){var id=$modal.getAttribute('data-id');if(e.target.getAttribute('data-sure')!=='1'){e.target.setAttribute('data-sure','1');e.target.textContent='Confirmar eliminación';return}
+    state.cards=state.cards.filter(function(c){return c.id!==id});save();closeOverlay();render();toast('Tarjeta eliminada');return}
+});
+$modal.addEventListener('change',function(e){
+  var id=$modal.getAttribute('data-id'),c=byId(id); if(!c)return;
+  var t=e.target;
+  if(t.getAttribute('data-k')){var list=t.getAttribute('data-k')==='t'?c.tasks:c.criteria;list[parseInt(t.getAttribute('data-i'),10)].done=t.checked;save();return}
+  if(t.id==='mo'){c.owner=t.value;c.log.push({t:Date.now(),m:'Responsable: '+OWN[c.owner].n});save();return}
+  if(t.id==='mb'){c.blocked=t.checked;c.log.push({t:Date.now(),m:c.blocked?'Marcada como bloqueada':'Bloqueo resuelto'});save();return}
+  if(t.id==='mc'){var ok=moveCard(id,t.value);if(ok){openCard(id)}else{t.value=c.col}return}
+});
+/* Nueva tarjeta */
+document.getElementById('bnew').addEventListener('click',function(){
+  var ep=Object.keys(EPICS).map(function(k){return '<option value="'+k+'">'+esc(EPICS[k])+'</option>'}).join('');
+  openOverlay('<h2 id="mtitle">Nueva tarjeta</h2>'
+   +'<div class="field"><label for="nt">Título</label><input type="text" id="nt" maxlength="80"></div>'
+   +'<div class="field"><label for="ns">Historia de usuario</label><textarea id="ns" rows="3" placeholder="Como… quiero… para…"></textarea></div>'
+   +'<div class="grid2"><div class="field"><label for="ne">Actividad del mapa</label><select id="ne">'+ep+'</select></div>'
+   +'<div class="field"><label for="nr">Release</label><select id="nr"><option value="r1">R1 · MVP</option><option value="r2">R2</option><option value="r3">R3</option></select></div></div>'
+   +'<div class="field"><label for="np">Prioridad</label><select id="np"><option>Alta</option><option selected>Media</option><option>Baja</option></select></div>'
+   +'<div class="mfoot"><button class="btn primary" type="button" id="ncreate">Crear en el Backlog</button><button class="btn" type="button" data-close>Cancelar</button></div>');
+  document.getElementById('nt').focus();
+  document.getElementById('ncreate').addEventListener('click',function(){
+    var t=document.getElementById('nt').value.trim(); if(!t){toast('Escribe un título para la tarjeta.');return}
+    var n=state.cards.length+1,id='NV'+(n<10?'0':'')+n; while(byId(id)){n++;id='NV'+(n<10?'0':'')+n}
+    var c=card(id,t,document.getElementById('ns').value.trim()||'Sin historia redactada todavía.',document.getElementById('ne').value,document.getElementById('np').value,document.getElementById('nr').value,[],[],'backlog');
+    c.log.push({t:Date.now(),m:'Tarjeta creada en Product Backlog'});
+    state.cards.push(c);save();closeOverlay();render();toast('Tarjeta '+id+' creada en el Backlog.');
+  });
+});
+/* Datos: copiar o cargar JSON (las descargas están bloqueadas en este visor) */
+document.getElementById('bdata').addEventListener('click',function(){
+  openOverlay('<h2 id="mtitle">Datos del tablero</h2><p class="note">Copia este texto para guardar una copia del tablero, o pega uno anterior y pulsa Cargar.</p>'
+   +'<textarea class="data" id="dj" spellcheck="false"></textarea><div class="mfoot"><button class="btn" type="button" id="dcopy">Copiar</button><button class="btn primary" type="button" id="dload">Cargar</button><button class="btn" type="button" data-close>Cerrar</button></div>');
+  var ta=document.getElementById('dj'); ta.value=JSON.stringify(state,null,1);
+  document.getElementById('dcopy').addEventListener('click',function(){
+    ta.select(); var ok=false; try{navigator.clipboard.writeText(ta.value).then(function(){toast('Copiado')},function(){try{document.execCommand('copy');toast('Copiado')}catch(x){toast('Selecciona el texto y cópialo manualmente')}});ok=true}catch(x){}
+    if(!ok){try{document.execCommand('copy');toast('Copiado')}catch(x){toast('Selecciona el texto y cópialo manualmente')}}
+  });
+  document.getElementById('dload').addEventListener('click',function(){
+    try{var p=JSON.parse(ta.value); if(!p||!p.cards||!p.limits)throw new Error('formato'); state=p;save();closeOverlay();render();toast('Tablero cargado')}catch(x){toast('El texto no tiene el formato esperado.')}
+  });
+});
+var resetBtn=document.getElementById('breset');
+resetBtn.addEventListener('click',function(){
+  if(resetBtn.getAttribute('data-sure')!=='1'){resetBtn.setAttribute('data-sure','1');resetBtn.textContent='Confirmar';setTimeout(function(){resetBtn.removeAttribute('data-sure');resetBtn.textContent='Restablecer'},3500);return}
+  resetBtn.removeAttribute('data-sure');resetBtn.textContent='Restablecer';state={cards:seed(),limits:defaultLimits()};save();render();toast('Tablero restablecido al Product Backlog original.');
+});
+/* Filtros */
+var fepic=document.getElementById('fepic');
+fepic.innerHTML='<option value="all">Todas las actividades</option>'+Object.keys(EPICS).map(function(k){return '<option value="'+k+'">'+esc(EPICS[k])+'</option>'}).join('');
+fepic.addEventListener('change',function(){f.epic=fepic.value;render()});
+document.getElementById('fowner').addEventListener('change',function(e){f.owner=e.target.value;render()});
+document.getElementById('fq').addEventListener('input',function(e){f.q=e.target.value.trim();render()});
+document.getElementById('relseg').addEventListener('click',function(e){
+  var b=e.target.closest('button'); if(!b)return; f.rel=b.getAttribute('data-rel');
+  [].forEach.call(this.querySelectorAll('button'),function(x){x.setAttribute('aria-pressed',x===b?'true':'false')}); render();
+});
+state=load(); render();
+})();
+</script>
+
+</body></html>
